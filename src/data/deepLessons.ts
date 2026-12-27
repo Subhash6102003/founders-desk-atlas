@@ -6,7 +6,7 @@ export const DEEP_LESSONS: Record<string, DeepLesson> = {
       { title: '1. Reserve one contiguous slab', detail: 'When you ask for `int a[5]`, the OS/allocator grants 20 back-to-back bytes (e.g., `0x1000..0x1013`). No gaps, no metadata pointers between items.', visualCue: 'RAM: [14][28][42][56][70]' },
       { title: '2. Direct O(1) index jump', detail: 'To read `a[3]`, the CPU computes `base + 3 × sizeof(int)` = `0x1000 + 12 = 0x100C`. It never walks indices 0, 1, or 2.', visualCue: 'Single ADD + MUL instruction' },
       { title: '3. Free 64-byte cache-line ride', detail: 'Reading `a[0]` pulls ~16 contiguous 32-bit integers into L1 cache (~1 ns). Subsequent sequential reads are nearly instantaneous.', visualCue: 'L1 hit ~1 ns vs RAM ~100 ns' },
-      { title: '4. Dynamic doubling amortizes growth', detail: 'When a `Vec`/`ArrayList` runs full, it allocates 2× capacity, copies elements once, and frees the old block — keeping average append O(1).', visualCue: 'cap: 4 → 8 → 16 → 32' },
+      { title: '4. Dynamic growth amortizes append cost', detail: 'When a `Vec`/`ArrayList` runs full, it allocates a larger contiguous block (e.g., ~1.5× in OpenJDK `ArrayList`, ~2× in many `std::vector` builds), copies elements once, and reclaims/GCs the old block — keeping average append O(1).', visualCue: 'OpenJDK ArrayList: ~1.5× growth' },
     ],
     realWorldCase: {
       system: 'NumPy, PyTorch Tensors & Game Engine ECS',
@@ -18,7 +18,7 @@ export const DEEP_LESSONS: Record<string, DeepLesson> = {
     ],
     multiLangCode: [
       { language: 'C++20', label: 'std::vector', snippet: `std::vector<int> a = {14, 28, 42, 56};\na.push_back(70);        // O(1) amortized\nint x = a[3];           // O(1): base + 3*4\n// Swap-remove unordered middle element in O(1):\na[1] = a.back(); a.pop_back();` },
-      { language: 'Java 21', label: 'ArrayList', snippet: `var a = new ArrayList<>(List.of(14, 28, 42, 56));\na.add(70);              // doubles capacity ~1.5x when full\nint x = a.get(3);       // O(1) random access\na.add(0, 7);            // O(n): System.arraycopy shifts right` },
+      { language: 'Java 21', label: 'ArrayList', snippet: `var a = new ArrayList<>(List.of(14, 28, 42, 56));\na.add(70);              // OpenJDK grows ~1.5x when full (exact factor unspecified)\nint x = a.get(3);       // O(1) random access\na.add(0, 7);            // O(n): System.arraycopy shifts right` },
       { language: 'Rust', label: 'Vec<i32>', snippet: `let mut a = vec![14, 28, 42, 56];\na.push(70);             // (ptr, len, cap) on stack -> buf on heap\nlet x = a[3];           // bounds-checked O(1)\na.swap_remove(1);       // O(1) unordered delete` },
       { language: 'Go', label: 'Slice', snippet: `a := []int{14, 28, 42, 56}\na = append(a, 70)       // reallocates when len == cap\nx := a[3]               // O(1)\nfmt.Println(x, len(a), cap(a))` },
     ],

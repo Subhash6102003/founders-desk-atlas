@@ -182,8 +182,9 @@ export function WorkflowEngine({ workflowId, compact = false, autoPlayInitial = 
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <span className="tag tag-accent mono">{wf.category}</span>
+            <span className="tag mono">Guided walkthrough · Simulated</span>
             <span className="mono tabular" style={{ fontSize: '0.72rem', color: 'var(--ink-muted)' }}>
-              Hop {stepIdx + 1}/{scenario.steps.length} · {cumulativeMs > 0 ? `${cumulativeMs} ms` : 'Live Trace'}
+              Hop {stepIdx + 1}/{scenario.steps.length} · {cumulativeMs > 0 ? `${cumulativeMs} ms (sim)` : 'Step Trace'}
             </span>
           </div>
           <h3 className="viz-title" style={{ marginTop: '4px' }}>{wf.title}</h3>
@@ -356,7 +357,7 @@ export function WorkflowEngine({ workflowId, compact = false, autoPlayInitial = 
               );
             })}
 
-            {/* Layer 4: Live Moving Signal Packet along active clipped edge */}
+            {/* Layer 4: Signal Packet animates once per step (no endless idle motion) */}
             {activeEdgeGeom && (
               reducedMotion ? (
                 <circle
@@ -371,8 +372,9 @@ export function WorkflowEngine({ workflowId, compact = false, autoPlayInitial = 
                 <circle r="6.5" fill="#D4F25F" stroke="#141517" strokeWidth="2">
                   <animateMotion
                     key={`${scenario.id}-${stepIdx}`}
-                    dur="0.72s"
-                    repeatCount="indefinite"
+                    dur="0.65s"
+                    repeatCount="1"
+                    fill="freeze"
                     path={activeEdgeGeom.d}
                   />
                 </circle>

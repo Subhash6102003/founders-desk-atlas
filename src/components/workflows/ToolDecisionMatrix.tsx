@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircle2, Scale, XCircle } from 'lucide-react';
 import { TOOL_COMPARISONS } from '../../data/comparisons';
 import { renderInlineCode } from './WorkflowEngine';
@@ -9,6 +9,9 @@ interface ToolDecisionMatrixProps {
 
 export function ToolDecisionMatrix({ defaultId = 'ga4-vs-amplitude' }: ToolDecisionMatrixProps) {
   const [activeId, setActiveId] = useState(defaultId);
+  useEffect(() => {
+    setActiveId(defaultId);
+  }, [defaultId]);
   const item = TOOL_COMPARISONS.find((c) => c.id === activeId) ?? TOOL_COMPARISONS[0];
 
   return (
@@ -135,10 +138,10 @@ export function ToolDecisionMatrix({ defaultId = 'ga4-vs-amplitude' }: ToolDecis
           <div className="mono" style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: 'var(--accent)' }}>
             Practical Founder Decision Rule
           </div>
-          <p style={{ fontSize: '0.86rem', color: 'var(--spot-ink)', lineHeight: 1.55 }}>{item.founderRule}</p>
+          <p style={{ fontSize: '0.86rem', color: 'var(--spot-ink)', lineHeight: 1.55 }}>{renderInlineCode(item.founderRule)}</p>
           {item.bonusOption && (
             <p style={{ fontSize: '0.78rem', color: 'var(--spot-muted)', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '8px' }}>
-              <strong style={{ color: 'var(--accent-secondary)' }}>{item.bonusOption.name}:</strong> {item.bonusOption.whenToUse}
+              <strong style={{ color: 'var(--accent-secondary)' }}>{item.bonusOption.name}:</strong> {renderInlineCode(item.bonusOption.whenToUse)}
             </p>
           )}
         </div>

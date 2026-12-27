@@ -284,8 +284,12 @@ export function LanguageBookView({ langId, onBack }: LanguageBookViewProps) {
               </div>
 
               {activeChapter.output && (
-                <div className="panel-subtle" style={{ borderLeft: '4px solid var(--ok)' }}>
-                  <div className="mono" style={{ fontSize: '0.67rem', color: 'var(--ok)', textTransform: 'uppercase', marginBottom: '4px' }}>Expected Output</div>
+                <div className="panel-subtle" style={{ borderLeft: `4px solid ${activeChapter.output.startsWith('UNVERIFIED') ? 'var(--warn)' : 'var(--ok)'}` }}>
+                  <div className="mono" style={{ fontSize: '0.67rem', color: activeChapter.output.startsWith('UNVERIFIED') ? 'var(--warn)' : 'var(--ink-muted)', textTransform: 'uppercase', marginBottom: '4px' }}>
+                    {activeChapter.output.startsWith('UNVERIFIED')
+                      ? 'Output · UNVERIFIED (run locally to confirm)'
+                      : 'Sample Output · UNVERIFIED (compiler not run in this environment)'}
+                  </div>
                   <pre className="mono" style={{ fontSize: '0.78rem', whiteSpace: 'pre-wrap', margin: 0 }}>{activeChapter.output}</pre>
                 </div>
               )}

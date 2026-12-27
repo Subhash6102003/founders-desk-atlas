@@ -17,6 +17,8 @@ import { CommandPalette } from './components/CommandPalette';
 import { LandingPage } from './pages/LandingPage';
 import { AuthPage } from './pages/AuthPage';
 import { HomePage } from './pages/HomePage';
+import { LearnPage } from './pages/LearnPage';
+import { PathPage } from './pages/PathPage';
 import { WorkflowsPage } from './pages/WorkflowsPage';
 import { AtlasPage } from './pages/AtlasPage';
 import { LabsPage } from './pages/LabsPage';
@@ -25,6 +27,7 @@ import { PromptsPage } from './pages/PromptsPage';
 import { SprintAndStudyPage } from './pages/SprintAndStudyPage';
 import { DispatchesPage } from './pages/DispatchesPage';
 import { ResourcesPage } from './pages/ResourcesPage';
+import { ProgressPage } from './pages/ProgressPage';
 import { CommunityPage } from './pages/CommunityPage';
 
 export function App() {
@@ -50,9 +53,15 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inField =
+        target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable);
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchOpen((v) => !v);
+      } else if (e.key === '/' && !inField && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        setSearchOpen(true);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -65,6 +74,11 @@ export function App() {
       saveCompleted(next);
       return next;
     });
+  }, []);
+
+  const handleResetProgress = useCallback(() => {
+    saveCompleted([]);
+    setCompletedIds([]);
   }, []);
 
   const handleDepthChange = useCallback((next: DepthLevel) => {
@@ -90,7 +104,13 @@ export function App() {
   if (route.view === 'landing') {
     return (
       <ErrorBoundary>
-        <LandingPage theme={theme} demoUser={demoUser} onSelectTheme={handleSelectTheme} />
+        <LandingPage
+          theme={theme}
+          demoUser={demoUser}
+          onSelectTheme={handleSelectTheme}
+          onOpenSearch={() => setSearchOpen(true)}
+        />
+        <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
       </ErrorBoundary>
     );
   }
@@ -115,6 +135,8 @@ export function App() {
         onSignOut={handleSignOut}
       >
         {route.view === 'home' && <HomePage completedSet={completedSet} />}
+        {route.view === 'learn' && <LearnPage completedSet={completedSet} />}
+        {route.view === 'path' && <PathPage pathId={route.pathId} completedSet={completedSet} />}
         {route.view === 'workflows' && <WorkflowsPage wfId={route.wfId} />}
         {route.view === 'atlas' && (
           <AtlasPage
@@ -131,6 +153,9 @@ export function App() {
         {route.view === 'prompts' && <PromptsPage category={route.category} />}
         {route.view === 'dispatches' && <DispatchesPage />}
         {route.view === 'resources' && <ResourcesPage />}
+        {route.view === 'progress' && (
+          <ProgressPage completedSet={completedSet} onResetProgress={handleResetProgress} />
+        )}
         {route.view === 'community' && <CommunityPage />}
       </Layout>
 

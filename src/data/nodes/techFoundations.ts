@@ -489,6 +489,7 @@ export const TECH_FOUNDATIONS_NODES: AtlasNode[] = [
     title: 'Arrays & Dynamic Arrays (Contiguous RAM)',
     shortTitle: 'Arrays',
     tier: 'endpoint',
+    status: 'Draft',
     summary: 'Same-sized slots laid back-to-back in memory giving instant O(1) index math: address = base + (index × elementSize).',
     whyItExists:
       'Hardware needs instant random access without searching. Contiguous layout enables direct arithmetic address jumps and blazing L1 cache locality.',
@@ -497,7 +498,7 @@ export const TECH_FOUNDATIONS_NODES: AtlasNode[] = [
     explorerNote:
       'Imagine numbered lockers bolted side-by-side on one wall: if you know locker #0, you instantly jump to locker #42 in one step.',
     engineerNote:
-      'Dynamic arrays (std::vector, JS Array, Go slice) double capacity when full: amortized O(1) append, occasional O(n) reallocation copy spike. Middle insert/delete is O(n) shift.',
+      'Growth policy differs by language & runtime (all keep amortized O(1) append with occasional O(n) copy spikes): OpenJDK ArrayList uses 1.5x (old + old/2; Javadoc leaves exact policy unspecified); Go slices grow ~2x when small and taper toward 1.25x when large; C++ std::vector standard only requires exponential growth (MSVC uses 1.5x, libstdc++/libc++ typically 2x); JS engine factors are implementation-defined (UNVERIFIED across engines). Middle insert/delete is O(n) shift.',
     complexity: 'Access O(1) · Append O(1)* · Mid-Insert O(n)',
     tags: ['array', 'contiguous', 'ram', 'cache'],
     children: [],
@@ -515,7 +516,12 @@ export const TECH_FOUNDATIONS_NODES: AtlasNode[] = [
         { dimension: 'CPU cache locality', left: 'Excellent (64B prefetch)', right: 'Poor (cache misses each hop)' },
       ],
     },
-    resources: [],
+    resources: [
+      { title: 'Java SE 21 Spec — Chapter 10: Arrays', url: 'https://docs.oracle.com/javase/specs/jls/se21/html/jls-10.html', kind: 'Spec' },
+      { title: 'Dev.java — Creating Arrays', url: 'https://dev.java/learn/language-basics/arrays/', kind: 'Guide' },
+      { title: 'JDK 21 Javadoc — ArrayList', url: 'https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayList.html', kind: 'Docs' },
+      { title: 'PostgreSQL Docs — Arrays', url: 'https://www.postgresql.org/docs/current/arrays.html', kind: 'Docs' },
+    ],
   },
   {
     id: 'dsa-linked-list',

@@ -252,6 +252,9 @@ export function HomePage({ completedSet }: HomePageProps) {
           <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <span style={{ fontWeight: 600, fontSize: '0.96rem' }}>Visual Coverage &amp; Interactive Depth</span>
+              <span className="mono" style={{ fontSize: '0.66rem', color: 'var(--spot-muted)', padding: '2px 8px', borderRadius: '99px', border: '1px solid rgba(255,255,255,0.16)' }}>
+                Simulated chart
+              </span>
             </div>
             <button type="button" className="chip" style={{ background: 'rgba(255,255,255,0.1)', color: '#fff', borderColor: 'rgba(255,255,255,0.14)' }} onClick={() => navigate({ view: 'labs', labId: 'system-evolution' })}>
               Explore All {ATLAS_COUNTS.labs} Labs <ArrowUpRight size={13} />

@@ -221,6 +221,7 @@ export function RailwayBackendCanvas() {
   const [dbCrashed, setDbCrashed] = useState(false);
   const [trafficBurst, setTrafficBurst] = useState(false);
   const [copiedVar, setCopiedVar] = useState<string | null>(null);
+  const [packetsPlaying, setPacketsPlaying] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -331,6 +332,13 @@ export function RailwayBackendCanvas() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
           <button
             type="button"
+            className={`railway-ctrl-btn ${packetsPlaying ? 'active-warn' : ''}`}
+            onClick={() => setPacketsPlaying((v) => !v)}
+          >
+            {packetsPlaying ? 'Pause Packets' : 'Play Packets'}
+          </button>
+          <button
+            type="button"
             className={`railway-ctrl-btn ${trafficBurst ? 'active-warn' : ''}`}
             onClick={() => setTrafficBurst((v) => !v)}
           >
@@ -371,7 +379,7 @@ export function RailwayBackendCanvas() {
         <span><span style={{ color: '#9ca3af' }}>p95 Latency:</span> <strong style={{ color: metrics.p95 > 120 ? '#f87171' : '#d4f25f' }}>{metrics.p95} ms</strong></span>
         <span><span style={{ color: '#9ca3af' }}>Cache Hit:</span> <strong style={{ color: metrics.hitRate > 0 ? '#d4f25f' : '#fbbf24' }}>{metrics.hitRate}%</strong></span>
         <span><span style={{ color: '#9ca3af' }}>Error Rate:</span> <strong style={{ color: metrics.errRate > 5 ? '#f87171' : '#4ade80' }}>{metrics.errRate}%</strong></span>
-        <span style={{ marginLeft: 'auto', fontSize: '0.66rem', color: '#71717a' }}>Illustrative model</span>
+        <span style={{ marginLeft: 'auto', fontSize: '0.66rem', color: '#a1a1aa' }}>Simulated metrics &amp; logs</span>
       </div>
 
       {/* Main Split: Draggable Dot-Grid Canvas + Inspector Drawer */}
@@ -433,7 +441,7 @@ export function RailwayBackendCanvas() {
                       strokeWidth={isSelectedLink ? 2.6 : 1.7}
                       strokeDasharray={isDown ? '5 5' : undefined}
                     />
-                    {!isDown && !reducedMotion && (
+                    {!isDown && packetsPlaying && !reducedMotion && (
                       <circle r="4" fill={lnk.color}>
                         <animateMotion
                           dur={trafficBurst ? '0.85s' : '1.9s'}

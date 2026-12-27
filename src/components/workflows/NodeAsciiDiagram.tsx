@@ -7,10 +7,24 @@ interface NodeAsciiDiagramProps {
   title: string;
 }
 
-/** Displays a unique, copyable ASCII architecture & workflow blueprint for every Atlas node. */
+/** Displays a hand-crafted copyable ASCII blueprint when authored, or an honest Coming Soon notice. */
 export function NodeAsciiDiagram({ nodeId, title }: NodeAsciiDiagramProps) {
   const [copied, setCopied] = useState(false);
-  const spec = getAsciiDiagramForNode(nodeId, title);
+  const spec = getAsciiDiagramForNode(nodeId);
+
+  if (!spec) {
+    return (
+      <section className="panel-subtle" aria-label={`ASCII diagram status for ${title}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <Terminal size={16} style={{ color: 'var(--ink-muted)', flexShrink: 0 }} />
+          <div style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
+            <strong>ASCII walkthrough coming soon</strong> — no template filler shown.
+          </div>
+        </div>
+        <span className="tag mono">Planned</span>
+      </section>
+    );
+  }
 
   const handleCopy = async () => {
     try {
@@ -27,7 +41,7 @@ export function NodeAsciiDiagram({ nodeId, title }: NodeAsciiDiagramProps) {
       <div className="viz-header">
         <div style={{ minWidth: 0 }}>
           <span className="tag tag-accent mono" style={{ marginBottom: '6px' }}>
-            <Terminal size={12} /> Unique ASCII Blueprint
+            <Terminal size={12} /> Guided Walkthrough · ASCII
           </span>
           <h3 className="viz-title">{spec.heading}</h3>
           <p className="viz-sub">{spec.caption}</p>

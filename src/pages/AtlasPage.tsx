@@ -33,6 +33,8 @@ import { WorkflowEngine, renderInlineCode } from '../components/workflows/Workfl
 import { RailwayBackendCanvas } from '../components/workflows/RailwayBackendCanvas';
 import { ToolDecisionMatrix } from '../components/workflows/ToolDecisionMatrix';
 import { NodeAsciiDiagram } from '../components/workflows/NodeAsciiDiagram';
+import { StructuredTopicView } from '../components/topic/StructuredTopicView';
+import { TOPIC_SPECS } from '../data/topics';
 
 function getComparisonForNode(nodeId: string): string | null {
   if (nodeId === 'mkt-analytics-stack' || nodeId === 'mkt-lifecycle' || nodeId === 'mkt-paid-ads' || nodeId === 'mkt-seo') return 'ga4-vs-amplitude';
@@ -139,6 +141,7 @@ export function AtlasPage({
   const nextNode = globalIdx >= 0 && globalIdx < allOrdered.length - 1 ? allOrdered[globalIdx + 1] : null;
   const schoolIdx = schoolOrdered.findIndex((item) => item.node.id === activeNode.id);
   const matchedComparisonId = getComparisonForNode(activeNode.id);
+  const structuredSpec = TOPIC_SPECS[activeNode.id];
 
   const goNode = (id: string) => {
     setCodeTabIdx(0);
@@ -170,21 +173,23 @@ export function AtlasPage({
           ))}
         </nav>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-          <span className="mono" style={{ fontSize: '0.7rem', color: 'var(--ink-muted)' }}>Depth:</span>
-          {(['explorer', 'builder', 'engineer'] as DepthLevel[]).map((d) => (
-            <button
-              key={d}
-              type="button"
-              className="chip"
-              aria-pressed={depth === d}
-              onClick={() => onChangeDepth(d)}
-              style={{ textTransform: 'capitalize' }}
-            >
-              {d}
-            </button>
-          ))}
-        </div>
+        {!structuredSpec && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            <span className="mono" style={{ fontSize: '0.7rem', color: 'var(--ink-muted)' }}>Depth:</span>
+            {(['explorer', 'builder', 'engineer'] as DepthLevel[]).map((d) => (
+              <button
+                key={d}
+                type="button"
+                className="chip"
+                aria-pressed={depth === d}
+                onClick={() => onChangeDepth(d)}
+                style={{ textTransform: 'capitalize' }}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="atlas-workspace">
@@ -256,6 +261,18 @@ export function AtlasPage({
           </ul>
         </aside>
 
+        {structuredSpec ? (
+          <StructuredTopicView
+            node={activeNode}
+            school={school}
+            spec={structuredSpec}
+            isDone={isDone}
+            onToggleComplete={onToggleComplete}
+            onGoNode={goNode}
+            fallbackPrev={prevNode}
+            fallbackNext={nextNode}
+          />
+        ) : (
         <article className="atlas-main">
           {/* Header Card */}
           <header className="bento-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -263,6 +280,12 @@ export function AtlasPage({
               <div style={{ maxWidth: '72ch', minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
                   <span className="tag tag-accent" style={{ textTransform: 'uppercase' }}>{activeNode.tier}</span>
+                  <span
+                    className={`tag mono ${activeNode.status === 'Reviewed' ? 'tag-ok' : activeNode.status === 'Planned' ? '' : 'tag-warn'}`}
+                    title="Only the owner sets Reviewed"
+                  >
+                    {activeNode.status ?? 'Draft'}
+                  </span>
                   {school && (
                     <span className="tag tabular">
                       {school.number} · {school.shortTitle} · Ch {schoolIdx + 1}/{schoolOrdered.length}
@@ -676,6 +699,7 @@ export function AtlasPage({
             )}
           </nav>
         </article>
+        )}
       </div>
     </main>
   );

@@ -79,11 +79,11 @@ export const JAVA_BOOK: LanguageBook = {
       id: 'first-program',
       title: '1. Creating Your First Program (Every Word Explained)',
       badge: 'Basics',
-      summary: 'Exact anatomy of a working Java program, filename rules, and modern Java 21 launch.',
+      summary: 'Exact anatomy of a working Java program, filename rules, and single-file launch (Java 11+).',
       explanation: [
         'In Java, executable code lives inside a class (classic structure). The `public class HelloWorld` name MUST match the exact filename `HelloWorld.java` (case-sensitive on Linux!).',
         '`public` lets the JVM invoke `main` from outside the package. `static` means JVM calls it directly on the class without needing `new HelloWorld()` first. `void` means it returns nothing to the OS; `String[] args` captures command-line arguments.',
-        'Java 21+ supports compact launch via `java HelloWorld.java` for single-file scripts, while production projects compile with Maven/Gradle into versioned JARs.',
+        'Java 11+ (JEP 330) supports single-file source launch via `java HelloWorld.java` without running `javac` first, while production projects compile with Maven/Gradle into versioned JARs.',
       ],
       code: `public class HelloWorld {
     // Entry point called by JVM ClassLoader -> Interpreter/JIT
@@ -326,17 +326,35 @@ Attempts = 1`,
         'Arrays in Java have a fixed length allocated contiguously on the Heap (`nums.length` is a field, NOT a method). Use `ArrayList<T>` when size grows dynamically.',
         '`String` objects are **immutable** — concatenating `s += x` inside a 50,000-iteration loop allocates and copies 50,000 throwaway Strings (O(n²)!). Always use `StringBuilder` inside loops.',
       ],
-      code: `public class StringsDemo {
+      code: `import java.util.Arrays;
+
+public class ArraysAndStringsDemo {
     public static void main(String[] args) {
+        // 1. Fixed-size contiguous array (.length is a field, NOT a method)
+        int[] nums = {14, 28, 42, 56};
+        nums[1] = 30;
+        System.out.println("len=" + nums.length + " item[1]=" + nums[1]);
+        System.out.println("array=" + Arrays.toString(nums));
+
+        // 2. Copy/grow creates a brand-new array (original stays size 4)
+        int[] bigger = Arrays.copyOf(nums, 6);
+        System.out.println("bigger=" + Arrays.toString(bigger));
+
+        // 3. StringBuilder avoids O(n^2) immutable String copies in loops
         StringBuilder sb = new StringBuilder();
-        for (int i = 1; i <= 5; i++) {
-            if (i > 1) sb.append(" -> ");
-            sb.append("Node").append(i);
+        for (int i = 0; i < nums.length; i++) {
+            if (i > 0) sb.append(" -> ");
+            sb.append(nums[i]);
         }
         System.out.println(sb.toString());
     }
 }`,
-      output: `Node1 -> Node2 -> Node3 -> Node4 -> Node5`,
+      output: `UNVERIFIED — javac/java not installed in this environment.
+Expected logic:
+len=4 item[1]=30
+array=[14, 30, 42, 56]
+bigger=[14, 30, 42, 56, 0, 0]
+14 -> 30 -> 42 -> 56`,
     },
     {
       id: 'collections-hashmap',
@@ -356,7 +374,7 @@ public class CollectionsDemo {
     public static void main(String[] args) {
         Map<String, Integer> freq = new HashMap<>();
         for (String lang : List.of("java", "go", "java", "rust", "java")) {
-            freq.merge(lang, 1, Integer::sum);   // clean atomic count increment
+            freq.merge(lang, 1, Integer::sum);   // concise count update (NOT thread-safe; use ConcurrentHashMap for concurrency)
         }
         System.out.println("Frequencies: " + freq);
 
@@ -366,7 +384,7 @@ public class CollectionsDemo {
         System.out.println("Pop LIFO: " + stack.pop());
     }
 }`,
-      output: `Frequencies: {java=3, rust=1, go=1}
+      output: `UNVERIFIED — HashMap does NOT guarantee key iteration order (run locally with JDK 21 to observe exact order).
 Pop LIFO: step2`,
     },
     {

@@ -1,7 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2, ArrowRight } from 'lucide-react';
 import { appendWaitlist, loadWaitlist } from '../lib/storage';
+import { ATLAS_COUNTS } from '../data';
 import { navigate } from '../lib/router';
+
+/** Set to a free form endpoint (e.g. Formspree / Web3Forms) to receive real sign-ups. Empty = local browser demo only. */
+const WAITLIST_ENDPOINT = '';
 
 export function CommunityPage() {
   const [name, setName] = useState('');
@@ -63,8 +67,8 @@ export function CommunityPage() {
           <span className="tag">Always Open</span>
           <h2 className="serif" style={{ fontSize: '1.45rem' }}>The Visual Atlas &amp; Labs</h2>
           <ul style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>
-            <li>• All 14 recursive roadmaps (Tech, AI, Design, Growth, Ops)</li>
-            <li>• All 14 live interactive visualizers &amp; memory simulators</li>
+            <li>• All {ATLAS_COUNTS.schools} recursive roadmaps (Tech, AI, Design, Growth, Ops)</li>
+            <li>• All {ATLAS_COUNTS.labs} live interactive visualizers &amp; memory simulators</li>
             <li>• 37-language matrix, lineage map, data types &amp; DBMS guides</li>
             <li>• Core Prompt-to-Outcome recipes with Bad → Good annotations</li>
           </ul>
@@ -83,7 +87,9 @@ export function CommunityPage() {
             <li>• SOPs, pitch deck reviews, RAID templates &amp; launch playbooks</li>
           </ul>
           <span className="mono" style={{ fontSize: '0.74rem', color: 'var(--ink-muted)', marginTop: 'auto' }}>
-            Local demo waitlist entries saved on this device: <strong className="tabular">{savedCount}</strong> (connect backend/payment webhook before live launch).
+            {WAITLIST_ENDPOINT
+              ? 'Waitlist endpoint configured.'
+              : `No backend connected yet — entries saved only on this browser: ${savedCount} (set WAITLIST_ENDPOINT for real sign-ups).`}
           </span>
         </article>
       </section>
@@ -98,7 +104,7 @@ export function CommunityPage() {
           <div className="panel-subtle" style={{ marginBottom: '16px', borderLeft: '3px solid var(--ok)', display: 'flex', alignItems: 'center', gap: '10px' }} role="status">
             <CheckCircle2 size={18} style={{ color: 'var(--ok)', flexShrink: 0 }} />
             <span style={{ fontSize: '0.86rem' }}>
-              Saved locally! We recorded your preference for Cohort 01 / course updates.
+              Saved locally in this browser only — live form delivery is not connected yet (UNVERIFIED end-to-end until WAITLIST_ENDPOINT is set).
             </span>
           </div>
         )}

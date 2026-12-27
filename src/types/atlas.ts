@@ -28,6 +28,7 @@ export type DepthLevel = 'explorer' | 'builder' | 'engineer';
 export type SchoolGroup = 'Core Tech' | 'Data & AI' | 'Design & Media' | 'Business & Ops';
 
 export type NodeTier = 'school' | 'pillar' | 'topic' | 'subtopic' | 'endpoint';
+export type NodeStatus = 'Planned' | 'Draft' | 'Reviewed';
 
 export type VizId =
   | 'algo-player'
@@ -138,6 +139,9 @@ export interface AtlasNode {
   title: string;
   shortTitle?: string;
   tier: NodeTier;
+  /** Only the owner may promote a node to 'Reviewed'. Defaults to 'Draft' for AI-generated entries. */
+  status?: NodeStatus;
+  lastReviewed?: string;
   summary: string;
   whyItExists: string;
   beforeItBroke: string;
@@ -292,6 +296,8 @@ export type RouteView =
   | { view: 'landing' }
   | { view: 'auth'; mode: 'login' | 'signup' }
   | { view: 'home' }
+  | { view: 'learn' }
+  | { view: 'path'; pathId: string }
   | { view: 'workflows'; wfId: string }
   | { view: 'atlas'; nodeId: string | null }
   | { view: 'labs'; labId: VizId }
@@ -300,6 +306,7 @@ export type RouteView =
   | { view: 'prompts'; category: PromptCategory | 'All' }
   | { view: 'dispatches' }
   | { view: 'resources' }
+  | { view: 'progress' }
   | { view: 'community' };
 
 export interface WaitlistEntry {

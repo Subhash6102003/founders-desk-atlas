@@ -55,6 +55,10 @@ export function parseHash(rawHash: string): RouteView {
     case 'overview':
     case 'home':
       return { view: 'home' };
+    case 'learn':
+      return { view: 'learn' };
+    case 'path':
+      return { view: 'path', pathId: param || 'java-dsa-job' };
     case 'workflows':
       return { view: 'workflows', wfId: param || 'system-api' };
     case 'atlas':
@@ -84,6 +88,8 @@ export function parseHash(rawHash: string): RouteView {
       return { view: 'dispatches' };
     case 'resources':
       return { view: 'resources' };
+    case 'progress':
+      return { view: 'progress' };
     case 'community':
       return { view: 'community' };
     default:
@@ -99,6 +105,10 @@ export function buildHash(route: RouteView): string {
       return `#/auth/${route.mode}`;
     case 'home':
       return '#/overview';
+    case 'learn':
+      return '#/learn';
+    case 'path':
+      return `#/path/${encodeURIComponent(route.pathId)}`;
     case 'workflows':
       return `#/workflows/${encodeURIComponent(route.wfId)}`;
     case 'atlas':
@@ -117,6 +127,8 @@ export function buildHash(route: RouteView): string {
       return '#/dispatches';
     case 'resources':
       return '#/resources';
+    case 'progress':
+      return '#/progress';
     case 'community':
       return '#/community';
   }
