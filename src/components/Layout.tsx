@@ -1,27 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  CalendarCheck2,
+  BookOpen,
   Check,
-  Code2,
-  Compass,
-  Cpu,
-  FolderKanban,
   GraduationCap,
-  Home,
   LayoutGrid,
-  LineChart,
+  Lightbulb,
   LogOut,
   Menu,
-  Newspaper,
   Palette,
-  Search,
-  Sparkles,
-  Workflow,
+  Users,
   X,
 } from 'lucide-react';
 import { THEMES, type DemoUser, type RouteView, type ThemeId } from '../types/atlas';
-import { ATLAS_COUNTS } from '../data';
-import { ALL_WORKFLOWS } from '../data/workflows';
+import { FOUNDER_LESSONS } from '../data/founderCurriculum';
 import { navigate } from '../lib/router';
 import { BrandMark } from './BrandMark';
 
@@ -29,66 +20,34 @@ interface LayoutProps {
   route: RouteView;
   theme: ThemeId;
   demoUser: DemoUser | null;
-  completedCount: number;
+  lessonsDoneCount: number;
   onSelectTheme: (theme: ThemeId) => void;
-  onOpenSearch: () => void;
   onSignOut: () => void;
   children: ReactNode;
 }
 
-interface NavDef {
+interface NavItem {
   label: string;
-  key: string;
+  key: 'overview' | 'learn' | 'idea' | 'teams' | 'community';
   matchViews: RouteView['view'][];
   target: RouteView;
-  icon: typeof Home;
-  badge?: number;
+  icon: typeof LayoutGrid;
 }
 
-interface NavGroup {
-  heading: string;
-  items: NavDef[];
-}
-
-const NAV_GROUPS: NavGroup[] = [
-  {
-    heading: 'Start Here',
-    items: [
-      { label: 'Overview', key: 'home', matchViews: ['home'], target: { view: 'home' }, icon: LayoutGrid },
-      { label: 'Learn & Paths', key: 'learn', matchViews: ['learn', 'path'], target: { view: 'learn' }, icon: Compass },
-      { label: 'Roadmaps', key: 'atlas', matchViews: ['atlas'], target: { view: 'atlas', nodeId: 'school-cs-dsa' }, icon: Home, badge: ATLAS_COUNTS.schools },
-    ],
-  },
-  {
-    heading: 'Teaching Studios',
-    items: [
-      { label: 'Workflows', key: 'workflows', matchViews: ['workflows'], target: { view: 'workflows', wfId: 'system-api' }, icon: Workflow, badge: ALL_WORKFLOWS.length },
-      { label: 'Visual Labs', key: 'labs', matchViews: ['labs'], target: { view: 'labs', labId: 'algo-player' }, icon: Cpu, badge: ATLAS_COUNTS.labs },
-      { label: 'Languages', key: 'languages', matchViews: ['languages'], target: { view: 'languages', tab: 'languages' }, icon: Code2, badge: ATLAS_COUNTS.languages },
-      { label: '30-Day Sprint', key: 'sprint', matchViews: ['sprint'], target: { view: 'sprint', tab: 'sprint' }, icon: CalendarCheck2, badge: 28 },
-      { label: 'Prompt Studio', key: 'prompts', matchViews: ['prompts'], target: { view: 'prompts', category: 'All' }, icon: Sparkles, badge: ATLAS_COUNTS.prompts },
-    ],
-  },
-  {
-    heading: 'Builder Hub',
-    items: [
-      { label: 'My Progress', key: 'progress', matchViews: ['progress'], target: { view: 'progress' }, icon: LineChart },
-      { label: 'Dispatches', key: 'dispatches', matchViews: ['dispatches'], target: { view: 'dispatches' }, icon: Newspaper },
-      { label: 'Toolkit', key: 'resources', matchViews: ['resources'], target: { view: 'resources' }, icon: FolderKanban },
-      { label: 'Community', key: 'community', matchViews: ['community'], target: { view: 'community' }, icon: GraduationCap },
-    ],
-  },
+const FOUNDER_NAV: NavItem[] = [
+  { label: 'Overview', key: 'overview', matchViews: ['home', 'progress'], target: { view: 'home' }, icon: LayoutGrid },
+  { label: 'Learn', key: 'learn', matchViews: ['learn'], target: { view: 'learn' }, icon: BookOpen },
+  { label: 'My Idea & Standup', key: 'idea', matchViews: ['idea'], target: { view: 'idea' }, icon: Lightbulb },
+  { label: 'Teams & Projects', key: 'teams', matchViews: ['teams'], target: { view: 'teams' }, icon: Users },
+  { label: 'Community', key: 'community', matchViews: ['community'], target: { view: 'community' }, icon: GraduationCap },
 ];
-
-const FLAT_NAV: NavDef[] = NAV_GROUPS.flatMap((g) => g.items);
 
 export function Layout({
   route,
   theme,
   demoUser,
-  completedCount,
+  lessonsDoneCount,
   onSelectTheme,
-  onOpenSearch,
   onSignOut,
   children,
 }: LayoutProps) {
@@ -126,7 +85,7 @@ export function Layout({
         Skip to main content
       </a>
 
-      {/* Left Contrast Navigation Rail — All Teaching Studios Restored */}
+      {/* Calm 5-Room Founder's Desk Rail */}
       <aside className="sidebar-rail" aria-label="Workspace Navigation">
         <a
           href="#/"
@@ -141,44 +100,42 @@ export function Layout({
         </a>
 
         <nav className="rail-nav-groups" aria-label="Primary">
-          {NAV_GROUPS.map((group) => (
-            <div key={group.heading} className="rail-group">
-              <div className="rail-group-label">{group.heading}</div>
-              <div className="rail-nav">
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  const active = item.matchViews.includes(route.view);
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      className={`rail-link ${active ? 'active' : ''}`}
-                      aria-current={active ? 'page' : undefined}
-                      onClick={() => go(item.target)}
-                    >
-                      <span className="rail-link-left">
-                        <Icon size={16} />
-                        {item.label}
-                      </span>
-                      {item.badge !== undefined && <span className="rail-count">{item.badge}</span>}
-                    </button>
-                  );
-                })}
-              </div>
+          <div className="rail-group">
+            <div className="rail-group-label">Founder Workspace</div>
+            <div className="rail-nav">
+              {FOUNDER_NAV.map((item) => {
+                const Icon = item.icon;
+                const active = item.matchViews.includes(route.view);
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    className={`rail-link ${active ? 'active' : ''}`}
+                    style={{ minHeight: '42px', padding: '9px 14px' }}
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => go(item.target)}
+                  >
+                    <span className="rail-link-left">
+                      <Icon size={17} />
+                      {item.label}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-          ))}
+          </div>
         </nav>
 
-        <section className="rail-promo" aria-label="Cohort 01 Membership">
+        <section className="rail-promo" aria-label="List Your Project">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <strong className="display" style={{ fontSize: '0.92rem' }}>Founder School</strong>
+            <strong className="display" style={{ fontSize: '0.94rem' }}>Need a Team?</strong>
             <BrandMark size={22} />
           </div>
-          <p style={{ fontSize: '0.73rem', lineHeight: 1.4, opacity: 0.85 }}>
-            See how it works. Build what lasts. Deep cohorts mapped onto every node.
+          <p style={{ fontSize: '0.75rem', lineHeight: 1.45, opacity: 0.86 }}>
+            List your idea with ₹0/equity, rev share, or paid payout — and set your own test to vet partners.
           </p>
-          <button type="button" className="rail-promo-btn" onClick={() => go({ view: 'community' })}>
-            Join Cohort 01
+          <button type="button" className="rail-promo-btn" onClick={() => go({ view: 'teams' })}>
+            Open Teams &amp; Projects
           </button>
         </section>
       </aside>
@@ -196,7 +153,7 @@ export function Layout({
               }}
             >
               <BrandMark size={26} />
-              <span className="topbar-mobile-brand-text">Founder’s Desk</span>
+              <span className="topbar-mobile-brand-text">foundersdesk</span>
             </a>
 
             <div className="topbar-greeting">
@@ -205,22 +162,16 @@ export function Layout({
               </span>
               <div style={{ lineHeight: 1.2 }}>
                 <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-                  {demoUser?.name ?? 'Builder Workspace'}
+                  {demoUser?.name ?? 'Founder Workspace'}
                 </div>
                 <div className="mono tabular" style={{ fontSize: '0.68rem', color: 'var(--ink-muted)' }}>
-                  {demoUser ? `${demoUser.track} · ` : ''}{completedCount}/{ATLAS_COUNTS.nodes} mastered
+                  {demoUser ? `${demoUser.track} · ` : ''}{lessonsDoneCount}/{FOUNDER_LESSONS.length} skills gained
                 </div>
               </div>
             </div>
           </div>
 
           <div className="topbar-right">
-            <button type="button" className="search-pill" onClick={onOpenSearch} aria-label="Search Atlas">
-              <Search size={15} />
-              <span className="search-pill-text">Search topics, labs, code...</span>
-              <span className="kbd">⌘K</span>
-            </button>
-
             {/* 6-Theme Switcher (3 Light + 3 Dark) */}
             <div ref={themeRef} style={{ position: 'relative' }}>
               <button
@@ -301,21 +252,15 @@ export function Layout({
               )}
             </div>
 
-            {demoUser ? (
-              <button
-                type="button"
-                className="circle-btn"
-                onClick={onSignOut}
-                title="Sign out back to Landing Page"
-                aria-label="Sign out"
-              >
-                <LogOut size={15} />
-              </button>
-            ) : (
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate({ view: 'auth', mode: 'login' })}>
-                Login
-              </button>
-            )}
+            <button
+              type="button"
+              className="circle-btn"
+              onClick={onSignOut}
+              title="Sign out back to Landing Page"
+              aria-label="Sign out"
+            >
+              <LogOut size={15} />
+            </button>
 
             <button
               type="button"
@@ -331,7 +276,7 @@ export function Layout({
 
         {mobileOpen && (
           <nav className="mobile-nav-drawer" aria-label="Mobile Navigation">
-            {FLAT_NAV.map((item) => {
+            {FOUNDER_NAV.map((item) => {
               const Icon = item.icon;
               const active = item.matchViews.includes(route.view);
               return (
@@ -343,10 +288,9 @@ export function Layout({
                   onClick={() => go(item.target)}
                 >
                   <span className="rail-link-left">
-                    <Icon size={15} />
+                    <Icon size={16} />
                     {item.label}
                   </span>
-                  {item.badge !== undefined && <span className="rail-count">{item.badge}</span>}
                 </button>
               );
             })}
@@ -359,15 +303,11 @@ export function Layout({
 
         <footer className="workspace-footer">
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
-            <strong>Founder’s Desk</strong>
-            <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>See how it works. Build what lasts.</span>
-            <button type="button" className="crumb-btn" onClick={() => go({ view: 'landing' })}>Landing</button>
-            <button type="button" className="crumb-btn" onClick={() => go({ view: 'learn' })}>Learn &amp; Paths</button>
-            <button type="button" className="crumb-btn" onClick={() => go({ view: 'progress' })}>My Progress</button>
-            <button type="button" className="crumb-btn" onClick={() => go({ view: 'community' })}>Community</button>
+            <strong>foundersdesk</strong>
+            <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>Turn an idea into a company.</span>
           </div>
           <span className="mono" style={{ fontSize: '0.72rem' }}>
-            Draft &amp; UNVERIFIED outputs labeled · Local browser storage
+            Local browser storage demo · Draft lessons labeled honestly
           </span>
         </footer>
       </div>

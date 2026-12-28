@@ -57,6 +57,10 @@ export function parseHash(rawHash: string): RouteView {
       return { view: 'home' };
     case 'learn':
       return { view: 'learn' };
+    case 'idea':
+      return { view: 'idea' };
+    case 'teams':
+      return { view: 'teams' };
     case 'path':
       return { view: 'path', pathId: param || 'java-dsa-job' };
     case 'workflows':
@@ -107,6 +111,10 @@ export function buildHash(route: RouteView): string {
       return '#/overview';
     case 'learn':
       return '#/learn';
+    case 'idea':
+      return '#/idea';
+    case 'teams':
+      return '#/teams';
     case 'path':
       return `#/path/${encodeURIComponent(route.pathId)}`;
     case 'workflows':

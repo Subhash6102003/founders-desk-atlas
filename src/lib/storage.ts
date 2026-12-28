@@ -1,4 +1,14 @@
-import type { DemoUser, DepthLevel, ThemeId, WaitlistEntry } from '../types/atlas';
+import type {
+  DemoUser,
+  DepthLevel,
+  FounderIdea,
+  IdeaTask,
+  ProjectListing,
+  StandupEntry,
+  TeamApplication,
+  ThemeId,
+  WaitlistEntry,
+} from '../types/atlas';
 
 const KEYS = {
   completed: 'fd_atlas_completed_v1',
@@ -8,6 +18,15 @@ const KEYS = {
   depth: 'fd_atlas_depth_v1',
   waitlist: 'fd_atlas_waitlist_v1',
   demoUser: 'fd_demo_user_v1',
+  skippedPillars: 'fd_skipped_pillars_v1',
+  founderLessons: 'fd_founder_lessons_v1',
+  founderIdea: 'fd_founder_idea_v1',
+  standups: 'fd_standups_v1',
+  ideaTasks: 'fd_idea_tasks_v1',
+  projectListings: 'fd_project_listings_v1',
+  teamApplications: 'fd_team_applications_v1',
+  studySeconds: 'fd_study_seconds_v1',
+  lessonDoneDates: 'fd_lesson_done_dates_v1',
 } as const;
 
 const VALID_THEMES: ReadonlySet<ThemeId> = new Set([
@@ -124,3 +143,62 @@ export function saveDemoUser(user: DemoUser | null): boolean {
     return false;
   }
 }
+
+export const loadSkippedPillars = () => readStringArray(KEYS.skippedPillars);
+export const saveSkippedPillars = (ids: string[]) => writeJson(KEYS.skippedPillars, Array.from(new Set(ids)));
+
+export const loadFounderLessonsDone = () => readStringArray(KEYS.founderLessons);
+export const saveFounderLessonsDone = (ids: string[]) => writeJson(KEYS.founderLessons, Array.from(new Set(ids)));
+
+export function loadFounderIdea(): FounderIdea | null {
+  const res = readJson<FounderIdea | null>(KEYS.founderIdea, null);
+  if (!res.value || typeof res.value.name !== 'string') return null;
+  return res.value;
+}
+export const saveFounderIdea = (idea: FounderIdea) => writeJson(KEYS.founderIdea, idea);
+
+export function loadStandups(): StandupEntry[] {
+  const res = readJson<unknown>(KEYS.standups, []);
+  return Array.isArray(res.value) ? (res.value as StandupEntry[]) : [];
+}
+export const saveStandups = (entries: StandupEntry[]) => writeJson(KEYS.standups, entries);
+
+export function loadIdeaTasks(): IdeaTask[] {
+  const res = readJson<unknown>(KEYS.ideaTasks, []);
+  return Array.isArray(res.value) ? (res.value as IdeaTask[]) : [];
+}
+export const saveIdeaTasks = (tasks: IdeaTask[]) => writeJson(KEYS.ideaTasks, tasks);
+
+export function loadCustomListings(): ProjectListing[] {
+  const res = readJson<unknown>(KEYS.projectListings, []);
+  return Array.isArray(res.value) ? (res.value as ProjectListing[]) : [];
+}
+export const saveCustomListings = (items: ProjectListing[]) => writeJson(KEYS.projectListings, items);
+
+export function loadTeamApplications(): TeamApplication[] {
+  const res = readJson<unknown>(KEYS.teamApplications, []);
+  return Array.isArray(res.value) ? (res.value as TeamApplication[]) : [];
+}
+export const saveTeamApplications = (apps: TeamApplication[]) => writeJson(KEYS.teamApplications, apps);
+
+export function loadStudySeconds(): Record<string, number> {
+  const res = readJson<unknown>(KEYS.studySeconds, {});
+  if (!res.value || typeof res.value !== 'object' || Array.isArray(res.value)) return {};
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(res.value as Record<string, unknown>)) {
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0) out[k] = Math.floor(v);
+  }
+  return out;
+}
+export const saveStudySeconds = (map: Record<string, number>) => writeJson(KEYS.studySeconds, map);
+
+export function loadLessonDoneDates(): Record<string, string> {
+  const res = readJson<unknown>(KEYS.lessonDoneDates, {});
+  if (!res.value || typeof res.value !== 'object' || Array.isArray(res.value)) return {};
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(res.value as Record<string, unknown>)) {
+    if (typeof v === 'string') out[k] = v;
+  }
+  return out;
+}
+export const saveLessonDoneDates = (map: Record<string, string>) => writeJson(KEYS.lessonDoneDates, map);

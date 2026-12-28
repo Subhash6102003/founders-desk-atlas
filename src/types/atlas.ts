@@ -297,6 +297,8 @@ export type RouteView =
   | { view: 'auth'; mode: 'login' | 'signup' }
   | { view: 'home' }
   | { view: 'learn' }
+  | { view: 'idea' }
+  | { view: 'teams' }
   | { view: 'path'; pathId: string }
   | { view: 'workflows'; wfId: string }
   | { view: 'atlas'; nodeId: string | null }
@@ -314,5 +316,74 @@ export interface WaitlistEntry {
   name: string;
   focus: string;
   goal: string;
+  createdAt: string;
+}
+
+export type IdeaStage = 'Idea' | 'Validated' | 'Pilot / MVP' | 'First Customers' | 'Revenue';
+
+export interface FounderIdea {
+  name: string;
+  businessType: string;
+  oneLiner: string;
+  problem: string;
+  audience: string;
+  mvp: string;
+  revenueModel: string;
+  stage: IdeaStage;
+  startedAt: string;
+  startedSummary: string;
+  updatedAt: string;
+}
+
+export interface StandupEntry {
+  id: string;
+  date: string;
+  didToday: string;
+  nextStep: string;
+  blocker: string;
+  stageAfter: IdeaStage;
+  confidence: 1 | 2 | 3 | 4 | 5;
+  linkedLessons: string[];
+}
+
+export interface IdeaTask {
+  id: string;
+  title: string;
+  status: 'todo' | 'doing' | 'done';
+  createdAt: string;
+}
+
+export type CompModel =
+  | 'Zero Budget / Equity'
+  | 'Partner / Rev Share'
+  | 'Equity + Payout'
+  | 'Paid Payout';
+
+export interface ProjectListing {
+  id: string;
+  title: string;
+  businessType: string;
+  stage: IdeaStage;
+  budgetLabel: string;
+  compModel: CompModel;
+  rolesNeeded: string[];
+  summary: string;
+  phase1Qual: string;
+  phase2Test: string;
+  phase3Fit: string;
+  ownerLabel: string;
+  isIllustrative?: boolean;
+  createdAt: string;
+}
+
+export interface TeamApplication {
+  id: string;
+  listingId: string;
+  listingTitle: string;
+  applicantName: string;
+  roleApplied: string;
+  qualNote: string;
+  testResponse: string;
+  fitNote: string;
   createdAt: string;
 }

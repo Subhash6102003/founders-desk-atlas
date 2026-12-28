@@ -1,44 +1,76 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { DemoUser, DepthLevel, RouteView, ThemeId } from './types/atlas';
+import type {
+  DemoUser,
+  FounderIdea,
+  IdeaTask,
+  ProjectListing,
+  RouteView,
+  StandupEntry,
+  TeamApplication,
+  ThemeId,
+} from './types/atlas';
+import type { FounderPillarId } from './data/founderCurriculum';
 import { navigate, parseHash } from './lib/router';
 import {
-  loadCompleted,
+  loadCustomListings,
   loadDemoUser,
-  loadDepth,
+  loadFounderIdea,
+  loadFounderLessonsDone,
+  loadIdeaTasks,
+  loadLessonDoneDates,
+  loadSkippedPillars,
+  loadStandups,
+  loadStudySeconds,
+  loadTeamApplications,
   loadTheme,
-  saveCompleted,
+  saveCustomListings,
   saveDemoUser,
-  saveDepth,
+  saveFounderIdea,
+  saveFounderLessonsDone,
+  saveIdeaTasks,
+  saveLessonDoneDates,
+  saveSkippedPillars,
+  saveStandups,
+  saveStudySeconds,
+  saveTeamApplications,
   saveTheme,
 } from './lib/storage';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
-import { CommandPalette } from './components/CommandPalette';
 import { LandingPage } from './pages/LandingPage';
 import { AuthPage } from './pages/AuthPage';
 import { HomePage } from './pages/HomePage';
 import { LearnPage } from './pages/LearnPage';
-import { PathPage } from './pages/PathPage';
-import { WorkflowsPage } from './pages/WorkflowsPage';
-import { AtlasPage } from './pages/AtlasPage';
-import { LabsPage } from './pages/LabsPage';
-import { LanguagesPage } from './pages/LanguagesPage';
-import { PromptsPage } from './pages/PromptsPage';
-import { SprintAndStudyPage } from './pages/SprintAndStudyPage';
-import { DispatchesPage } from './pages/DispatchesPage';
-import { ResourcesPage } from './pages/ResourcesPage';
-import { ProgressPage } from './pages/ProgressPage';
+import { IdeaStandupPage } from './pages/IdeaStandupPage';
+import { TeamsProjectsPage } from './pages/TeamsProjectsPage';
 import { CommunityPage } from './pages/CommunityPage';
 
+/**
+ * Option A: Founder's Desk is focused 100% on Business, Strategy, Marketing, Sales,
+ * Finance/Ops, Basic Tech & AI (for non-tech), Idea/Standup, and Co-Founder/Team Matching.
+ * Deep-tech Atlas files remain safely untouched in the repo for the future separate Tech site.
+ */
 export function App() {
   const [route, setRoute] = useState<RouteView>(() => parseHash(window.location.hash));
   const [theme, setTheme] = useState<ThemeId>(() => loadTheme());
-  const [depth, setDepth] = useState<DepthLevel>(() => loadDepth());
   const [demoUser, setDemoUser] = useState<DemoUser | null>(() => loadDemoUser());
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [pendingTrack, setPendingTrack] = useState<string | undefined>(undefined);
+  const [learnTab, setLearnTab] = useState<'lessons' | 'progress'>('lessons');
 
-  const [completedIds, setCompletedIds] = useState<string[]>(() => loadCompleted().value);
-  const completedSet = useMemo(() => new Set(completedIds), [completedIds]);
+  const [doneLessonIds, setDoneLessonIds] = useState<string[]>(() => loadFounderLessonsDone().value);
+  const doneLessons = useMemo(() => new Set(doneLessonIds), [doneLessonIds]);
+
+  const [lessonDoneDates, setLessonDoneDates] = useState<Record<string, string>>(() => loadLessonDoneDates());
+  const [studySecondsByDay, setStudySecondsByDay] = useState<Record<string, number>>(() => loadStudySeconds());
+
+  const [skippedIds, setSkippedIds] = useState<string[]>(() => loadSkippedPillars().value);
+  const skippedPillars = useMemo(() => new Set(skippedIds), [skippedIds]);
+
+  const [idea, setIdea] = useState<FounderIdea | null>(() => loadFounderIdea());
+  const [standups, setStandups] = useState<StandupEntry[]>(() => loadStandups());
+  const [tasks, setTasks] = useState<IdeaTask[]>(() => loadIdeaTasks());
+  const [customListings, setCustomListings] = useState<ProjectListing[]>(() => loadCustomListings());
+  const [applications, setApplications] = useState<TeamApplication[]>(() => loadTeamApplications());
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -51,49 +83,105 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const inField =
-        target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable);
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setSearchOpen((v) => !v);
-      } else if (e.key === '/' && !inField && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        setSearchOpen(true);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
-  const handleToggleComplete = useCallback((id: string) => {
-    setCompletedIds((prev) => {
-      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
-      saveCompleted(next);
+  const handleToggleLessonDone = useCallback((id: string) => {
+    setDoneLessonIds((prev) => {
+      const removing = prev.includes(id);
+      const next = removing ? prev.filter((x) => x !== id) : [...prev, id];
+      saveFounderLessonsDone(next);
+      setLessonDoneDates((prevDates) => {
+        const updated = { ...prevDates };
+        if (removing) {
+          delete updated[id];
+        } else {
+          updated[id] = new Date().toISOString().slice(0, 10);
+        }
+        saveLessonDoneDates(updated);
+        return updated;
+      });
       return next;
     });
   }, []);
 
-  const handleResetProgress = useCallback(() => {
-    saveCompleted([]);
-    setCompletedIds([]);
+  const handleTickStudySecond = useCallback((seconds: number) => {
+    const today = new Date().toISOString().slice(0, 10);
+    setStudySecondsByDay((prev) => {
+      const next = { ...prev, [today]: (prev[today] ?? 0) + seconds };
+      saveStudySeconds(next);
+      return next;
+    });
   }, []);
 
-  const handleDepthChange = useCallback((next: DepthLevel) => {
-    setDepth(next);
-    saveDepth(next);
+  const openProgressMonitor = useCallback(() => {
+    setLearnTab('progress');
+    navigate({ view: 'learn' });
+  }, []);
+
+  const handleToggleSkipPillar = useCallback((id: FounderPillarId) => {
+    setSkippedIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      saveSkippedPillars(next);
+      return next;
+    });
+  }, []);
+
+  const handleSaveIdea = useCallback((next: FounderIdea) => {
+    saveFounderIdea(next);
+    setIdea(next);
+  }, []);
+
+  const handleAddStandup = useCallback((entry: StandupEntry) => {
+    setStandups((prev) => {
+      const next = [entry, ...prev];
+      saveStandups(next);
+      return next;
+    });
+  }, []);
+
+  const handleDeleteStandup = useCallback((id: string) => {
+    setStandups((prev) => {
+      const next = prev.filter((s) => s.id !== id);
+      saveStandups(next);
+      return next;
+    });
+  }, []);
+
+  const handleSaveTasks = useCallback((next: IdeaTask[]) => {
+    saveIdeaTasks(next);
+    setTasks(next);
+  }, []);
+
+  const handleSaveListings = useCallback((next: ProjectListing[]) => {
+    saveCustomListings(next);
+    setCustomListings(next);
+  }, []);
+
+  const handleSaveApplications = useCallback((next: TeamApplication[]) => {
+    saveTeamApplications(next);
+    setApplications(next);
   }, []);
 
   const handleSelectTheme = useCallback((next: ThemeId) => {
     setTheme(next);
   }, []);
 
-  const handleAuthenticated = useCallback((user: DemoUser) => {
-    saveDemoUser(user);
-    setDemoUser(user);
-  }, []);
+  const handleAuthenticated = useCallback(
+    (user: DemoUser) => {
+      saveDemoUser(user);
+      setDemoUser(user);
+      // Pre-skip Basic Tech & AI if the user explicitly chose "I Already Know Tech"
+      if (user.track.includes('Know Tech')) {
+        setSkippedIds((prev) => {
+          const next = Array.from(new Set([...prev, 'basic-tech-ai']));
+          saveSkippedPillars(next);
+          return next;
+        });
+      }
+      if (route.view === 'landing' || route.view === 'auth') {
+        navigate({ view: 'home' });
+      }
+    },
+    [route.view]
+  );
 
   const handleSignOut = useCallback(() => {
     saveDemoUser(null);
@@ -104,13 +192,7 @@ export function App() {
   if (route.view === 'landing') {
     return (
       <ErrorBoundary>
-        <LandingPage
-          theme={theme}
-          demoUser={demoUser}
-          onSelectTheme={handleSelectTheme}
-          onOpenSearch={() => setSearchOpen(true)}
-        />
-        <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
+        <LandingPage demoUser={demoUser} onStartTrack={(t) => setPendingTrack(t)} />
       </ErrorBoundary>
     );
   }
@@ -118,7 +200,25 @@ export function App() {
   if (route.view === 'auth') {
     return (
       <ErrorBoundary>
-        <AuthPage initialMode={route.mode} onAuthenticated={handleAuthenticated} />
+        <AuthPage
+          initialMode={route.mode}
+          initialTrack={pendingTrack}
+          onAuthenticated={handleAuthenticated}
+        />
+      </ErrorBoundary>
+    );
+  }
+
+  // Strict login gate: logged-out visitors cannot enter workspace rooms directly
+  if (!demoUser) {
+    return (
+      <ErrorBoundary>
+        <AuthPage
+          initialMode="login"
+          initialTrack={pendingTrack}
+          gateMessage="Please log in or create a free demo account to enter the Founder’s Desk workspace."
+          onAuthenticated={handleAuthenticated}
+        />
       </ErrorBoundary>
     );
   }
@@ -129,37 +229,63 @@ export function App() {
         route={route}
         theme={theme}
         demoUser={demoUser}
-        completedCount={completedIds.length}
+        lessonsDoneCount={doneLessonIds.length}
         onSelectTheme={handleSelectTheme}
-        onOpenSearch={() => setSearchOpen(true)}
         onSignOut={handleSignOut}
       >
-        {route.view === 'home' && <HomePage completedSet={completedSet} />}
-        {route.view === 'learn' && <LearnPage completedSet={completedSet} />}
-        {route.view === 'path' && <PathPage pathId={route.pathId} completedSet={completedSet} />}
-        {route.view === 'workflows' && <WorkflowsPage wfId={route.wfId} />}
-        {route.view === 'atlas' && (
-          <AtlasPage
-            nodeId={route.nodeId}
-            depth={depth}
-            onChangeDepth={handleDepthChange}
-            completedSet={completedSet}
-            onToggleComplete={handleToggleComplete}
+        {route.view === 'learn' && (
+          <LearnPage
+            initialTab={learnTab}
+            doneLessons={doneLessons}
+            onToggleLessonDone={handleToggleLessonDone}
+            skippedPillars={skippedPillars}
+            onToggleSkipPillar={handleToggleSkipPillar}
+            studySecondsByDay={studySecondsByDay}
+            lessonDoneDates={lessonDoneDates}
+            standups={standups}
+            onTickStudySecond={handleTickStudySecond}
           />
         )}
-        {route.view === 'labs' && <LabsPage labId={route.labId} />}
-        {route.view === 'sprint' && <SprintAndStudyPage tab={route.tab} />}
-        {route.view === 'languages' && <LanguagesPage tab={route.tab} />}
-        {route.view === 'prompts' && <PromptsPage category={route.category} />}
-        {route.view === 'dispatches' && <DispatchesPage />}
-        {route.view === 'resources' && <ResourcesPage />}
-        {route.view === 'progress' && (
-          <ProgressPage completedSet={completedSet} onResetProgress={handleResetProgress} />
+        {route.view === 'idea' && (
+          <IdeaStandupPage
+            idea={idea}
+            onSaveIdea={handleSaveIdea}
+            standups={standups}
+            onAddStandup={handleAddStandup}
+            onDeleteStandup={handleDeleteStandup}
+            tasks={tasks}
+            onSaveTasks={handleSaveTasks}
+            doneLessons={doneLessons}
+          />
+        )}
+        {route.view === 'teams' && (
+          <TeamsProjectsPage
+            idea={idea}
+            customListings={customListings}
+            onSaveCustomListings={handleSaveListings}
+            applications={applications}
+            onSaveApplications={handleSaveApplications}
+            defaultUserName={demoUser.name}
+          />
         )}
         {route.view === 'community' && <CommunityPage />}
+        {/* Any legacy/overview hash lands cleanly on Overview (My Desk) */}
+        {route.view !== 'learn' && route.view !== 'idea' && route.view !== 'teams' && route.view !== 'community' && (
+          <HomePage
+            demoUser={demoUser}
+            doneLessons={doneLessons}
+            skippedPillars={skippedPillars}
+            onToggleSkipPillar={handleToggleSkipPillar}
+            studySecondsByDay={studySecondsByDay}
+            lessonDoneDates={lessonDoneDates}
+            idea={idea}
+            standups={standups}
+            customListingCount={customListings.length}
+            applications={applications}
+            onOpenProgressMonitor={openProgressMonitor}
+          />
+        )}
       </Layout>
-
-      <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
     </ErrorBoundary>
   );
 }

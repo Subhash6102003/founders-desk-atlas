@@ -1,344 +1,373 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ArrowRight, Check, CheckCircle2, Copy } from 'lucide-react';
+import type { StandupEntry } from '../types/atlas';
 import {
-  ArrowRight,
-  BookOpen,
-  CalendarCheck2,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  Code2,
-  Cpu,
-  LayoutGrid,
-  Search,
-  Sparkles,
-  Workflow,
-} from 'lucide-react';
-import {
-  ALL_NODES,
-  ATLAS_COUNTS,
-  SCHOOLS,
-  getOrderedSchoolNodes,
-  getSchoolStats,
-} from '../data';
-import { LEARNING_PATHS } from '../data/paths';
-import { TOPIC_SPECS } from '../data/topics';
-import { navigate } from '../lib/router';
+  FOUNDER_LESSONS,
+  FOUNDER_PILLARS,
+  getLessonsByPillar,
+  type FounderLesson,
+  type FounderPillarId,
+} from '../data/founderCurriculum';
+import { LearningMonitor } from '../components/founder/LearningMonitor';
 
 interface LearnPageProps {
-  completedSet: ReadonlySet<string>;
+  initialTab?: 'lessons' | 'progress';
+  doneLessons: ReadonlySet<string>;
+  onToggleLessonDone: (id: string) => void;
+  skippedPillars: ReadonlySet<string>;
+  onToggleSkipPillar: (id: FounderPillarId) => void;
+  studySecondsByDay: Record<string, number>;
+  lessonDoneDates: Record<string, string>;
+  standups: StandupEntry[];
+  onTickStudySecond: (seconds: number) => void;
 }
 
-/** Full interactive Learning Hub: instant chapter search, teaching studios, paths, and expandable 14-school trees. */
-export function LearnPage({ completedSet }: LearnPageProps) {
-  const [query, setQuery] = useState('');
-  const [domainFilter, setDomainFilter] = useState<'All' | 'Technology' | 'Business'>('All');
-  const [expandedSchoolId, setExpandedSchoolId] = useState<string>('cs-dsa');
+/** Room 2: Clean Business-First School with Lessons reader + real Progress Monitor (time, charts, heatmap). */
+export function LearnPage({
+  initialTab = 'lessons',
+  doneLessons,
+  onToggleLessonDone,
+  skippedPillars,
+  onToggleSkipPillar,
+  studySecondsByDay,
+  lessonDoneDates,
+  standups,
+  onTickStudySecond,
+}: LearnPageProps) {
+  const [tab, setTab] = useState<'lessons' | 'progress'>(initialTab);
+  const [activePillarId, setActivePillarId] = useState<FounderPillarId>('ideation');
+  const [activeLessonId, setActiveLessonId] = useState<string>(FOUNDER_LESSONS[0].id);
+  const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
+  const [checkedQuiz, setCheckedQuiz] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  const techSchools = SCHOOLS.filter((s) => s.group === 'Core Tech' || s.group === 'Data & AI');
-  const bizSchools = SCHOOLS.filter((s) => s.group === 'Design & Media' || s.group === 'Business & Ops');
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
 
-  const searchMatches = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    return ALL_NODES.filter((n) =>
-      `${n.title} ${n.summary} ${n.tags.join(' ')}`.toLowerCase().includes(q)
-    ).slice(0, 12);
-  }, [query]);
+  // Real active study timer: counts only while Lessons tab is open AND browser tab is visible.
+  useEffect(() => {
+    if (tab !== 'lessons') return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        onTickStudySecond(5);
+      }
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [tab, onTickStudySecond]);
 
-  const showTech = domainFilter === 'All' || domainFilter === 'Technology';
-  const showBiz = domainFilter === 'All' || domainFilter === 'Business';
+  const activePillar = FOUNDER_PILLARS.find((p) => p.id === activePillarId) ?? FOUNDER_PILLARS[0];
+  const pillarLessons = getLessonsByPillar(activePillar.id);
+  const activeLesson: FounderLesson =
+    pillarLessons.find((l) => l.id === activeLessonId) ?? pillarLessons[0];
+  const pillarDone = pillarLessons.filter((l) => doneLessons.has(l.id)).length;
+  const pillarPct = pillarLessons.length > 0 ? pillarDone / pillarLessons.length : 0;
+  const isSkipped = skippedPillars.has(activePillar.id);
+  const isDone = doneLessons.has(activeLesson.id);
 
-  const teachingModules = [
-    {
-      icon: BookOpen,
-      badge: '14-Section Flagship',
-      title: 'Java Arrays Topic Template',
-      desc: 'Memory boxes, HotSpot byte layout, 32-bit binary table, SQL comparison, mistakes, quiz, and official sources.',
-      action: () => navigate({ view: 'atlas', nodeId: 'dsa-array' }),
-    },
-    {
-      icon: Code2,
-      badge: `${ATLAS_COUNTS.languages} Books`,
-      title: 'Java Textbook & Language Atlas',
-      desc: '11-chapter Java WORA/OOP/Collections textbook, lineage tree, 24 frameworks, Data Types lab, and DBMS matrix.',
-      action: () => navigate({ view: 'languages', tab: 'languages' }),
-    },
-    {
-      icon: Workflow,
-      badge: `${ATLAS_COUNTS.workflows} Flows + Canvas`,
-      title: 'Railway Canvas & System Workflows',
-      desc: 'Drag backend services, simulate outages, step through 22 unique request flows, and inspect Stack ↔ Heap execution.',
-      action: () => navigate({ view: 'workflows', wfId: 'system-api' }),
-    },
-    {
-      icon: Cpu,
-      badge: `${ATLAS_COUNTS.labs} Simulators`,
-      title: 'Interactive Visual Labs',
-      desc: 'Algorithms, RAM, Git branching, IEEE-754, B-Trees, Kubernetes, kubectl, AI attention, finance, and growth funnel.',
-      action: () => navigate({ view: 'labs', labId: 'algo-player' }),
-    },
-    {
-      icon: CalendarCheck2,
-      badge: '28 Days · 22 DSA Rows',
-      title: '30-Day SDE-1 Sprint & Vault',
-      desc: 'Check off daily Java & DSA milestones, browse the 22-row pattern sheet, take quizzes, and read essays & glossary.',
-      action: () => navigate({ view: 'sprint', tab: 'sprint' }),
-    },
-    {
-      icon: Sparkles,
-      badge: `${ATLAS_COUNTS.prompts} Recipes`,
-      title: 'AI Prompt Studio',
-      desc: 'Compare naive vs. engineered prompts with live editable variables across apps, UI, system design, and growth.',
-      action: () => navigate({ view: 'prompts', category: 'All' }),
-    },
-  ];
+  const selectPillar = (id: FounderPillarId) => {
+    setActivePillarId(id);
+    const first = getLessonsByPillar(id)[0];
+    if (first) setActiveLessonId(first.id);
+    setSelectedChoice(null);
+    setCheckedQuiz(false);
+  };
 
-  const renderSchoolList = (list: typeof SCHOOLS) => (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      {list.map((s) => {
-        const st = getSchoolStats(s.id, completedSet);
-        const expanded = expandedSchoolId === s.id;
-        const ordered = expanded ? getOrderedSchoolNodes(s.id) : [];
-        return (
-          <div key={s.id} className="bento-card" style={{ padding: '14px 16px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                aria-expanded={expanded}
-                onClick={() => setExpandedSchoolId(expanded ? '' : s.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  textAlign: 'left',
-                  flex: '1 1 240px',
-                  minWidth: 0,
-                }}
-              >
-                {expanded ? <ChevronDown size={16} style={{ flexShrink: 0 }} /> : <ChevronRight size={16} style={{ flexShrink: 0 }} />}
-                <span className="mono tabular" style={{ fontSize: '0.74rem', color: 'var(--ink-muted)' }}>{s.number}</span>
-                <span style={{ minWidth: 0 }}>
-                  <strong style={{ display: 'block', fontSize: '0.96rem' }}>{s.shortTitle}</strong>
-                  <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--ink-muted)' }}>{s.tagline}</span>
-                </span>
-              </button>
+  const openLesson = (pillarId: FounderPillarId, lessonId: string) => {
+    setActivePillarId(pillarId);
+    setActiveLessonId(lessonId);
+    setSelectedChoice(null);
+    setCheckedQuiz(false);
+    setTab('lessons');
+  };
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <span className="tag tag-warn mono">Draft</span>
-                <span className="mono tabular" style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
-                  {st.done}/{st.total}
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => navigate({ view: 'atlas', nodeId: s.rootNodeId })}
-                >
-                  Open <ArrowRight size={13} />
-                </button>
-              </div>
-            </div>
+  const goNextLesson = () => {
+    const idx = pillarLessons.findIndex((l) => l.id === activeLesson.id);
+    if (idx >= 0 && idx < pillarLessons.length - 1) {
+      openLesson(activePillar.id, pillarLessons[idx + 1].id);
+      return;
+    }
+    const pIdx = FOUNDER_PILLARS.findIndex((p) => p.id === activePillar.id);
+    const nextPillar = FOUNDER_PILLARS.slice(pIdx + 1).find((p) => !skippedPillars.has(p.id));
+    if (nextPillar) {
+      const nextFirst = getLessonsByPillar(nextPillar.id)[0];
+      if (nextFirst) openLesson(nextPillar.id, nextFirst.id);
+    } else {
+      setTab('progress');
+    }
+  };
 
-            {expanded && ordered.length > 0 && (
-              <ul
-                aria-label={`${s.shortTitle} chapters`}
-                style={{
-                  marginTop: '12px',
-                  paddingTop: '12px',
-                  borderTop: '1px solid var(--border-hairline)',
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
-                  gap: '6px',
-                }}
-              >
-                {ordered.map(({ node }, idx) => {
-                  const done = completedSet.has(node.id);
-                  const hasTemplate = Boolean(TOPIC_SPECS[node.id]);
-                  return (
-                    <li key={node.id}>
-                      <button
-                        type="button"
-                        className="school-nav-item"
-                        style={{
-                          width: '100%',
-                          border: hasTemplate ? '1px solid var(--accent)' : '1px solid var(--border-hairline)',
-                          borderRadius: '10px',
-                          background: hasTemplate ? 'var(--accent-soft)' : 'var(--bg-subtle)',
-                          padding: '8px 10px',
-                          gap: '8px',
-                        }}
-                        onClick={() => navigate({ view: 'atlas', nodeId: node.id })}
-                      >
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
-                          {done ? (
-                            <CheckCircle2 size={13} style={{ color: 'var(--ok)', flexShrink: 0 }} />
-                          ) : (
-                            <span className="mono tabular" style={{ fontSize: '0.68rem', color: 'var(--ink-muted)', flexShrink: 0 }}>
-                              {idx + 1}.
-                            </span>
-                          )}
-                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
-                            {node.shortTitle ?? node.title}
-                          </span>
-                        </span>
-                        {hasTemplate && <span className="tag tag-accent mono" style={{ fontSize: '0.6rem', flexShrink: 0 }}>14-Sec</span>}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
+  const copyTemplate = async () => {
+    try {
+      await navigator.clipboard.writeText(activeLesson.template);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const basics = pillarLessons.filter((l) => l.level === 'Basics');
+  const advanced = pillarLessons.filter((l) => l.level === 'Advanced');
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const todaySecs = studySecondsByDay[todayIso] ?? 0;
+  const todayMins = Math.floor(todaySecs / 60);
 
   return (
-    <main className="page-pad" style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
+    <main className="page-pad" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '16px', flexWrap: 'wrap' }}>
-        <div style={{ maxWidth: '68ch' }}>
-          <p className="eyebrow">Learn &amp; Paths · See how it works. Build what lasts.</p>
-          <h1 className="display" style={{ fontSize: 'clamp(1.75rem, 2.8vw, 2.3rem)', fontWeight: 700, letterSpacing: '-0.025em' }}>
-            Full Learning Hub &amp; Curriculum
+        <div>
+          <p className="eyebrow">Learn</p>
+          <h1 className="display" style={{ fontSize: 'clamp(1.75rem, 2.8vw, 2.25rem)', fontWeight: 700, letterSpacing: '-0.025em' }}>
+            {tab === 'lessons' ? 'Core business lessons' : 'Your learning progress'}
           </h1>
-          <p style={{ color: 'var(--ink-muted)', fontSize: '0.92rem', marginTop: '6px' }}>
-            Jump straight into any teaching studio, start a guided path, or expand any of the {ATLAS_COUNTS.schools} schools to browse all {ATLAS_COUNTS.nodes} chapters. Draft lessons remain labeled <strong>Draft</strong> until owner-reviewed.
+          <p style={{ color: 'var(--ink-secondary)', fontSize: '0.9rem', marginTop: '4px' }}>
+            {tab === 'lessons'
+              ? 'Basics first, essential advanced topics next. Skip any subject you already know.'
+              : 'Real tracked time, activity calendar, and completion breakdown saved on this browser.'}
           </p>
         </div>
 
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate({ view: 'home' })}>
-          <LayoutGrid size={14} /> Atlas Overview
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <span className="tag mono tabular">
+            Today: {todayMins > 0 ? `${todayMins}m ${todaySecs % 60}s` : `${todaySecs}s`}
+          </span>
+          <div className="tab-bar" role="tablist" aria-label="Learn view" style={{ marginBottom: 0 }}>
+            <button type="button" role="tab" className="tab-btn" aria-selected={tab === 'lessons'} onClick={() => setTab('lessons')}>
+              Lessons
+            </button>
+            <button type="button" role="tab" className="tab-btn" aria-selected={tab === 'progress'} onClick={() => setTab('progress')}>
+              Progress
+            </button>
+          </div>
+        </div>
       </header>
 
-      {/* Instant Curriculum Search */}
-      <section className="bento-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }} aria-label="Search curriculum">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <label style={{ position: 'relative', flex: '1 1 260px', display: 'flex', alignItems: 'center' }}>
-            <Search size={16} style={{ position: 'absolute', left: '12px', color: 'var(--ink-muted)' }} />
-            <input
-              type="search"
-              className="input"
-              style={{ width: '100%', paddingLeft: '36px' }}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Search all ${ATLAS_COUNTS.nodes} chapters (e.g., array, kubernetes, kafka, ga4, java)...`}
-              aria-label="Search all chapters"
-            />
-          </label>
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-            {(['All', 'Technology', 'Business'] as const).map((d) => (
-              <button key={d} type="button" className="chip" aria-pressed={domainFilter === d} onClick={() => setDomainFilter(d)}>
-                {d}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {query.trim().length > 0 && (
-          searchMatches.length > 0 ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '8px' }}>
-              {searchMatches.map((n) => (
+      {tab === 'progress' ? (
+        <LearningMonitor
+          doneLessons={doneLessons}
+          skippedPillars={skippedPillars}
+          studySecondsByDay={studySecondsByDay}
+          lessonDoneDates={lessonDoneDates}
+          standups={standups}
+          onOpenLesson={openLesson}
+        />
+      ) : (
+        <>
+          {/* 5 Subject Tabs with Inline Progress Bars */}
+          <section aria-label="Subjects" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: '10px' }}>
+            {FOUNDER_PILLARS.map((p) => {
+              const list = getLessonsByPillar(p.id);
+              const done = list.filter((l) => doneLessons.has(l.id)).length;
+              const pct = list.length > 0 ? done / list.length : 0;
+              const active = p.id === activePillar.id;
+              const skipped = skippedPillars.has(p.id);
+              return (
                 <button
-                  key={n.id}
+                  key={p.id}
                   type="button"
-                  className="child-node-card"
-                  style={{ padding: '12px' }}
-                  onClick={() => navigate({ view: 'atlas', nodeId: n.id })}
+                  className={`track-choice ${active ? 'active' : ''}`}
+                  style={{ opacity: skipped && !active ? 0.68 : 1, gap: '6px' }}
+                  onClick={() => selectPillar(p.id)}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', gap: '6px' }}>
-                    <span className="tag mono">{n.tier}</span>
-                    <span className="tag tag-warn mono">{n.status ?? 'Draft'}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center', gap: '6px' }}>
+                    <span className="mono tabular" style={{ fontSize: '0.68rem', color: 'var(--ink-muted)' }}>{p.number}</span>
+                    <span className="mono tabular" style={{ fontSize: '0.68rem', color: 'var(--ink-muted)' }}>
+                      {skipped ? 'Skipped' : `${done}/${list.length}`}
+                    </span>
                   </div>
-                  <strong style={{ fontSize: '0.88rem' }}>{n.title}</strong>
-                  <span style={{ fontSize: '0.76rem', color: 'var(--ink-secondary)' }}>
-                    {n.summary.slice(0, 90)}{n.summary.length > 90 ? '…' : ''}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-              No chapters matched <code>{query}</code>. Try “java”, “array”, “docker”, “sql”, or “sales”.
-            </p>
-          )
-        )}
-      </section>
-
-      {/* Flagship Teaching Modules */}
-      <section style={{ display: 'flex', flexDirection: 'column', gap: '12px' }} aria-label="Teaching studios">
-        <h2 className="display" style={{ fontSize: '1.28rem', fontWeight: 700 }}>Teaching Studios &amp; Flagship Lessons</h2>
-        <div className="split-3" style={{ gap: '12px' }}>
-          {teachingModules.map((mod) => {
-            const Icon = mod.icon;
-            return (
-              <button key={mod.title} type="button" className="child-node-card" onClick={mod.action}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: '8px' }}>
-                  <Icon size={17} style={{ color: 'var(--accent-text)' }} />
-                  <span className="tag mono">{mod.badge}</span>
-                </div>
-                <strong style={{ fontSize: '0.96rem' }}>{mod.title}</strong>
-                <span style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)', lineHeight: 1.48 }}>{mod.desc}</span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Guided Learning Paths */}
-      <section style={{ display: 'flex', flexDirection: 'column', gap: '12px' }} aria-label="Guided learning paths">
-        <h2 className="display" style={{ fontSize: '1.28rem', fontWeight: 700 }}>Guided Paths</h2>
-        <div className="child-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))' }}>
-          {LEARNING_PATHS.map((p) => {
-            const doneCount = p.nodeIds.filter((id) => completedSet.has(id)).length;
-            const pct = p.nodeIds.length > 0 ? doneCount / p.nodeIds.length : 0;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                className="child-node-card"
-                onClick={() => navigate({ view: 'path', pathId: p.id })}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', gap: '8px' }}>
-                  <span className="tag">{p.domain}</span>
-                  <span className="tag tag-warn mono">{p.status}</span>
-                </div>
-                <strong style={{ fontSize: '0.98rem' }}>{p.title}</strong>
-                <span style={{ fontSize: '0.81rem', color: 'var(--ink-secondary)', lineHeight: 1.45 }}>{p.summary}</span>
-                <div style={{ width: '100%', marginTop: 'auto', paddingTop: '8px' }}>
-                  <div className="mono tabular" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--ink-muted)', marginBottom: '4px' }}>
-                    <span>{p.nodeIds.length} {p.nodeIds.length === 1 ? 'step' : 'steps'}</span>
-                    <span>{doneCount}/{p.nodeIds.length} done</span>
-                  </div>
+                  <strong style={{ fontSize: '0.9rem' }}>{p.shortTitle}</strong>
                   <div className="progress-track">
-                    <div className="progress-fill" style={{ transform: `scaleX(${pct})` }} />
+                    <div className="progress-fill" style={{ transform: `scaleX(${skipped ? 0 : pct})` }} />
                   </div>
+                </button>
+              );
+            })}
+          </section>
+
+          {/* Subject Header Bar + Skip Toggle */}
+          <section className="bento-card" style={{ padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+            <div style={{ flex: '1 1 260px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <strong style={{ fontSize: '0.98rem' }}>{activePillar.title}</strong>
+                <span className="mono tabular" style={{ fontSize: '0.74rem', color: 'var(--ink-muted)' }}>
+                  {pillarDone}/{pillarLessons.length} done ({Math.round(pillarPct * 100)}%)
+                </span>
+              </div>
+              <div className="progress-track">
+                <div className="progress-fill" style={{ transform: `scaleX(${isSkipped ? 0 : pillarPct})` }} />
+              </div>
+            </div>
+            <button
+              type="button"
+              className={`btn btn-sm ${isSkipped ? 'btn-accent' : 'btn-secondary'}`}
+              onClick={() => onToggleSkipPillar(activePillar.id)}
+            >
+              {isSkipped ? 'Resume subject' : 'Skip subject'}
+            </button>
+          </section>
+
+          {/* Lesson Sidebar + Reader */}
+          <div className="book-layout">
+            <aside className="bento-card" style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: '14px' }} aria-label="Lessons in subject">
+              <div>
+                <div className="mono" style={{ fontSize: '0.66rem', textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--ink-muted)', marginBottom: '6px' }}>
+                  Basics ({basics.length})
                 </div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+                <ul style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  {basics.map((l) => {
+                    const active = l.id === activeLesson.id;
+                    const done = doneLessons.has(l.id);
+                    return (
+                      <li key={l.id}>
+                        <button type="button" className={`chapter-item ${active ? 'active' : ''}`} onClick={() => openLesson(activePillar.id, l.id)}>
+                          <span className="chapter-item-title">{l.title}</span>
+                          {done && <CheckCircle2 size={13} style={{ color: 'var(--ok)', flexShrink: 0 }} />}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
 
-      {/* Expandable 14-School Curriculum Tree */}
-      {showTech && (
-        <section style={{ display: 'flex', flexDirection: 'column', gap: '12px' }} aria-label="Technology domain">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-            <h2 className="display" style={{ fontSize: '1.28rem', fontWeight: 700 }}>Technology Domain ({techSchools.length} Schools)</h2>
-            <span className="tag mono">Click any school to expand chapters</span>
-          </div>
-          {renderSchoolList(techSchools)}
-        </section>
-      )}
+              <div>
+                <div className="mono" style={{ fontSize: '0.66rem', textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--warn)', marginBottom: '6px' }}>
+                  Essential Advanced ({advanced.length})
+                </div>
+                <ul style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  {advanced.map((l) => {
+                    const active = l.id === activeLesson.id;
+                    const done = doneLessons.has(l.id);
+                    return (
+                      <li key={l.id}>
+                        <button type="button" className={`chapter-item ${active ? 'active' : ''}`} onClick={() => openLesson(activePillar.id, l.id)}>
+                          <span className="chapter-item-title">{l.title}</span>
+                          {done && <CheckCircle2 size={13} style={{ color: 'var(--ok)', flexShrink: 0 }} />}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </aside>
 
-      {showBiz && (
-        <section style={{ display: 'flex', flexDirection: 'column', gap: '12px' }} aria-label="Business domain">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-            <h2 className="display" style={{ fontSize: '1.28rem', fontWeight: 700 }}>Business Domain ({bizSchools.length} Schools)</h2>
-            <span className="tag mono">Click any school to expand chapters</span>
+            {/* Focused Lesson Card */}
+            <article className="bento-card" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' }}>
+                <div style={{ maxWidth: '64ch' }}>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                    <span className={`tag mono ${activeLesson.level === 'Advanced' ? 'tag-warn' : 'tag-accent'}`}>
+                      {activeLesson.level}
+                    </span>
+                    <span className="tag mono tabular">{activeLesson.minutes} min</span>
+                    <span className="tag mono">{activeLesson.status}</span>
+                  </div>
+                  <h2 className="display" style={{ fontSize: 'clamp(1.38rem, 2.2vw, 1.75rem)', fontWeight: 700, lineHeight: 1.16 }}>
+                    {activeLesson.title}
+                  </h2>
+                  <p style={{ color: 'var(--ink-secondary)', fontSize: '0.92rem', marginTop: '6px' }}>{activeLesson.summary}</p>
+                </div>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${isDone ? 'btn-accent' : 'btn-primary'}`}
+                  onClick={() => onToggleLessonDone(activeLesson.id)}
+                >
+                  <CheckCircle2 size={15} /> {isDone ? 'Done' : 'Mark Done'}
+                </button>
+              </header>
+
+              {activeLesson.countryNote && (
+                <p className="panel-subtle" style={{ borderLeft: '3px solid var(--warn)', fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
+                  {activeLesson.countryNote}
+                </p>
+              )}
+
+              <section className="panel-subtle" style={{ borderLeft: '3px solid var(--accent)' }}>
+                <div className="topic-section-num">Why it matters</div>
+                <p style={{ fontSize: '0.92rem', lineHeight: 1.6, marginTop: '4px' }}>{activeLesson.why}</p>
+                <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)', marginTop: '8px' }}>
+                  <strong>Example:</strong> {activeLesson.example}
+                </p>
+              </section>
+
+              <section style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div className="topic-section-num">Steps</div>
+                <ol style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '8px' }}>
+                  {activeLesson.steps.map((st, idx) => (
+                    <li key={st} className="panel-subtle" style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <span className="mono tabular" style={{ fontSize: '0.66rem', color: 'var(--ink-muted)' }}>0{idx + 1}</span>
+                      <span style={{ fontSize: '0.84rem', lineHeight: 1.45 }}>{st}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+
+              <section style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span className="topic-section-num">Template</span>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={copyTemplate}>
+                    {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+                <pre className="code-block" style={{ whiteSpace: 'pre-wrap' }}>{activeLesson.template}</pre>
+              </section>
+
+              <fieldset className="panel-subtle" style={{ border: '1px solid var(--border-hairline)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <legend className="topic-section-num" style={{ padding: '0 4px' }}>Quick check</legend>
+                <p style={{ fontWeight: 600, fontSize: '0.9rem' }}>{activeLesson.quiz.question}</p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  {activeLesson.quiz.options.map((opt, idx) => {
+                    const picked = selectedChoice === idx;
+                    const correct = idx === activeLesson.quiz.correctIndex;
+                    const cls = checkedQuiz ? (correct ? 'correct' : picked ? 'wrong' : '') : picked ? 'selected' : '';
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        className={`quiz-option ${cls}`}
+                        aria-pressed={picked}
+                        onClick={() => { if (!checkedQuiz) setSelectedChoice(idx); }}
+                      >
+                        <span className="mono" style={{ opacity: 0.65 }}>{String.fromCharCode(65 + idx)}.</span>
+                        <span>{opt}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={selectedChoice === null || checkedQuiz}
+                      onClick={() => {
+                        setCheckedQuiz(true);
+                        if (selectedChoice === activeLesson.quiz.correctIndex && !isDone) {
+                          onToggleLessonDone(activeLesson.id);
+                        }
+                      }}
+                    >
+                      Check Answer
+                    </button>
+                    {checkedQuiz && (
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setSelectedChoice(null); setCheckedQuiz(false); }}>
+                        Retry
+                      </button>
+                    )}
+                  </div>
+                  <button type="button" className="btn btn-accent btn-sm" onClick={goNextLesson}>
+                    Next Lesson <ArrowRight size={14} />
+                  </button>
+                </div>
+                {checkedQuiz && (
+                  <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)', lineHeight: 1.5 }}>
+                    {activeLesson.quiz.explanation}
+                  </p>
+                )}
+              </fieldset>
+            </article>
           </div>
-          {renderSchoolList(bizSchools)}
-        </section>
+        </>
       )}
     </main>
   );

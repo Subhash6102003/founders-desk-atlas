@@ -1,22 +1,23 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
 import type { DemoUser } from '../types/atlas';
-import { ATLAS_COUNTS } from '../data';
-import { WORKFLOWS } from '../data/workflows';
+import { FOUNDER_LESSONS, FOUNDER_PILLARS } from '../data/founderCurriculum';
 import { navigate } from '../lib/router';
 import { BrandMark } from '../components/BrandMark';
 
 interface AuthPageProps {
   initialMode: 'login' | 'signup';
+  initialTrack?: string;
+  gateMessage?: string;
   onAuthenticated: (user: DemoUser) => void;
 }
 
-export function AuthPage({ initialMode, onAuthenticated }: AuthPageProps) {
+export function AuthPage({ initialMode, initialTrack, gateMessage, onAuthenticated }: AuthPageProps) {
   const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('builder@foundersdesk.demo');
   const [password, setPassword] = useState('demo1234');
-  const [track, setTrack] = useState('Full Tech + Founder Stack');
+  const [track, setTrack] = useState(initialTrack ?? 'Beginner (Class 10–12 / College)');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -24,9 +25,12 @@ export function AuthPage({ initialMode, onAuthenticated }: AuthPageProps) {
     setError('');
   }, [initialMode]);
 
+  useEffect(() => {
+    if (initialTrack) setTrack(initialTrack);
+  }, [initialTrack]);
+
   const finishAuth = (user: DemoUser) => {
     onAuthenticated(user);
-    navigate({ view: 'home' });
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -47,7 +51,7 @@ export function AuthPage({ initialMode, onAuthenticated }: AuthPageProps) {
     finishAuth({
       name: 'Aarav (Demo)',
       email: 'demo@foundersdesk.in',
-      track: 'SDE-1 + System Design + Founder',
+      track: initialTrack ?? 'Idea Ready → Launch & Team',
       loggedInAt: new Date().toISOString(),
     });
   };
@@ -93,18 +97,18 @@ export function AuthPage({ initialMode, onAuthenticated }: AuthPageProps) {
         <div style={{ maxWidth: '46ch', display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <span className="delta-pill" style={{ width: 'fit-content' }}>Visual Operating School</span>
           <h1 className="display" style={{ fontSize: 'clamp(1.9rem, 3vw, 2.7rem)', fontWeight: 700, lineHeight: 1.08, letterSpacing: '-0.03em' }}>
-            Learn every system from RAM byte to global scale.
+            Turn an idea into a company.
           </h1>
           <p style={{ fontSize: '0.94rem', color: 'var(--rail-muted)', lineHeight: 1.6 }}>
-            Log into the interactive workspace to trace live API/Cache/DB packets, run Java &amp; Python memory visualizations, practice <code>kubectl</code>, follow the 30-Day SDE-1 Sprint, and copy precision AI prompts.
+            Log in to unlock the 5 business-first learning pillars, your Idea Canvas &amp; Jira-style Daily Standup, the Cohort waitlist, and the Teams &amp; Projects board (₹0/equity, rev share, or paid payout).
           </p>
 
           <div className="auth-stat-grid">
             {[
-              [`${WORKFLOWS.length}`, 'Animated End-to-End Workflows'],
-              [`${ATLAS_COUNTS.labs}`, 'Interactive Labs & Simulators'],
-              [`${ATLAS_COUNTS.nodes}`, 'Recursive DAG Nodes'],
-              ['6', 'Minimalist Light & Dark Themes'],
+              [`${FOUNDER_PILLARS.length}`, 'Focused Business & AI Pillars'],
+              [`${FOUNDER_LESSONS.length}`, 'Basics + Essential Advanced'],
+              ['Daily', 'Jira-Style Idea Standup Log'],
+              ['3-Phase', 'Co-Founder & Team Tests'],
             ].map(([val, lbl]) => (
               <div key={lbl} style={{ padding: '14px', borderRadius: '14px', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)' }}>
                 <div className="display tabular" style={{ fontSize: '1.45rem', fontWeight: 700, color: 'var(--accent)' }}>{val}</div>
@@ -163,6 +167,12 @@ export function AuthPage({ initialMode, onAuthenticated }: AuthPageProps) {
             <span style={{ flex: 1, height: '1px', background: 'var(--border-hairline)' }} />
           </div>
 
+          {gateMessage && (
+            <div className="panel-subtle" style={{ borderLeft: '4px solid var(--accent)', fontSize: '0.82rem', color: 'var(--ink-secondary)' }} role="status">
+              {gateMessage}
+            </div>
+          )}
+
           {error && (
             <div className="panel-subtle" style={{ borderLeft: '4px solid var(--bad)', fontSize: '0.8rem', color: 'var(--bad)' }} role="alert">
               {error}
@@ -188,11 +198,10 @@ export function AuthPage({ initialMode, onAuthenticated }: AuthPageProps) {
               <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.8rem' }}>
                 <span>Primary Track</span>
                 <select className="select" value={track} onChange={(e) => setTrack(e.target.value)}>
-                  <option>Full Tech + Founder Stack</option>
-                  <option>30-Day SDE-1 &amp; DSA Sprint</option>
-                  <option>System Design, Docker &amp; K8s</option>
-                  <option>AI, ML, DL, NLP &amp; RAG</option>
-                  <option>Marketing, Sales &amp; Reels</option>
+                  <option>Beginner (Class 10–12 / College)</option>
+                  <option>Product / D2C / Food / Beauty Brand</option>
+                  <option>Know Tech → Learn Business &amp; Growth</option>
+                  <option>Idea Ready → Standup &amp; Recruit Team</option>
                 </select>
               </label>
             )}
